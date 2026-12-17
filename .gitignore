@@ -1,14 +1,16 @@
-*.iml
-.gradle
-/local.properties
-/.idea/
-.DS_Store
-/build
-/app/build
-/captures
-.externalNativeBuild
-.cxx
-*.apk
-*.aab
-*.keystore
-!debug.keystore
+# CLI state (credentials, snapshot, cached layout) — machine-owned, never edit.
+.tgcloud/
+
+node_modules/
+
+# Generated from src/ by tgcloud-grammy build.
+/tgcloud/
+
+# Environment variables (API keys) — never committed. scripts/sync-env.mjs
+# bakes these into src/lib/buildEnv.ts at build time (also gitignored).
+.env
+src/lib/buildEnv.ts
+
+# Test / tooling artifacts.
+coverage/
+*.log

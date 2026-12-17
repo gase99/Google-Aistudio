@@ -1,0 +1,32 @@
+{
+  "name": "kitchen3d-ai-bot",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Kitchen3D-AI-Bot — Telegram serverless bot (tgcloud) that turns hand-drawn kitchen sketches into photorealistic 3D renders and 2D technical elevations",
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "postinstall": "node scripts/sync-env.mjs",
+    "typecheck": "node scripts/sync-env.mjs && tsc && tsc -p tsconfig.test.json",
+    "build": "node scripts/sync-env.mjs && tgcloud-grammy build",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "status": "npm run build && npx tgcloud status",
+    "run": "npm run build && npx tgcloud run",
+    "deploy": "npm run typecheck && npm run build && npx tgcloud push"
+  },
+  "dependencies": {
+    "grammy": "^1.48.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@grammyjs/tgcloud": "^0.4.0",
+    "@tgcloud/cli": "^0.3.0",
+    "@types/node": "^26.6.12",
+    "typescript": "^6.0.3",
+    "vitest": "^5.1.2"
+  }
+}
