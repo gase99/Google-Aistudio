@@ -1,0 +1,10 @@
+{
+  "extends": "@grammyjs/tgcloud/tsconfig.json",
+  // Tests and the vitest config run under Node (not the bare isolate), so the
+  // Node globals join the platform's sdk typings here — src/ stays checked
+  // against the isolate-only preset from tsconfig.json.
+  "compilerOptions": {
+    "types": ["@grammyjs/tgcloud/sdk", "node"]
+  },
+  "include": ["src", "tests", "vitest.config.ts"]
+}
