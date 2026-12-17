@@ -2,11 +2,35 @@
 // non-image payloads, size validation, budgets, and image sniffing.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildEnv } from '../src/lib/buildEnv.js';
 import { generateRender, newSeed, sniffImageMeta, validateSketch } from '../src/lib/imageService.js';
 import { bytesToBase64 } from '../src/lib/tgcloudAdapter.js';
 import { __jsonResponse, __reset, __setFetchMock, __textResponse, __bytesResponse } from './stubs/sdk.js';
 
 const IMAGE_ENVS = ['HF_TOKEN', 'CLOUDFLARE_ACCOUNT_ID', 'CLOUDFLARE_API_TOKEN'];
+// Model/base-url overrides must be absent too: several assertions pin the
+// default model ids and hosts in the recorded URLs.
+const IMAGE_OVERRIDE_ENVS = [
+  'HF_IMG2IMG_MODEL',
+  'HF_T2I_MODEL',
+  'HF_INFERENCE_BASE_URL',
+  'POLLINATIONS_MODEL',
+  'POLLINATIONS_BASE_URL',
+  'CLOUDFLARE_MODEL',
+  'CLOUDFLARE_SDXL_MODEL',
+];
+
+// getEnv() falls back to the buildEnv bake (the platform has no process.env),
+// so clearing process.env alone would leave keys from a local .env looking
+// configured — the chain would then call providers these tests expect to be
+// skipped. Tests must clear BOTH stores to model "nothing configured".
+function clearImageEnv(): void {
+  const baked = buildEnv as Record<string, string | undefined>;
+  for (const key of [...IMAGE_ENVS, ...IMAGE_OVERRIDE_ENVS]) {
+    delete process.env[key];
+    delete baked[key];
+  }
+}
 
 function makePng(width: number, height: number, minBytes = 4096): Uint8Array {
   const bytes = new Uint8Array(Math.max(minBytes, 64));
@@ -94,13 +118,13 @@ describe('sniffImageMeta / validateSketch', () => {
 describe('generateRender provider chain', () => {
   beforeEach(() => {
     __reset();
-    for (const key of IMAGE_ENVS) delete process.env[key];
+    clearImageEnv();
     process.env.HTTP_BACKOFF_BASE_MS = '0';
     process.env.HTTP_RETRIES = '2';
   });
 
   afterEach(() => {
-    for (const key of IMAGE_ENVS) delete process.env[key];
+    clearImageEnv();
     delete process.env.HTTP_BACKOFF_BASE_MS;
     delete process.env.HTTP_RETRIES;
     __reset();

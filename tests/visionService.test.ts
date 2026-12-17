@@ -2,6 +2,7 @@
 // call, provider skip without keys, and exhaustion → no_provider.
 
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { buildEnv } from '../src/lib/buildEnv.js';
 import { analyzeSketch, configuredVisionProviders } from '../src/lib/visionService.js';
 import { __jsonResponse, __reset, __setFetchMock } from './stubs/sdk.js';
 
@@ -23,6 +24,30 @@ const validSpec = {
 };
 
 const KEY_ENVS = ['GEMINI_API_KEY', 'GROQ_API_KEY', 'HF_TOKEN', 'OPENROUTER_API_KEY'];
+// Model/base-url overrides must be absent too: several assertions pin the
+// default model URLs.
+const MODEL_ENVS = [
+  'GEMINI_MODEL',
+  'GEMINI_BASE_URL',
+  'GROQ_VISION_MODEL',
+  'GROQ_BASE_URL',
+  'HF_VISION_MODEL',
+  'HF_VISION_BASE_URL',
+  'OPENROUTER_MODEL',
+  'OPENROUTER_BASE_URL',
+];
+
+// getEnv() falls back to the buildEnv bake (the platform has no process.env),
+// so clearing process.env alone would leave keys from a local .env looking
+// configured — the chain would then call providers these tests expect to be
+// skipped. Tests must clear BOTH stores to model "nothing configured".
+function clearVisionEnv(): void {
+  const baked = buildEnv as Record<string, string | undefined>;
+  for (const key of [...KEY_ENVS, ...MODEL_ENVS]) {
+    delete process.env[key];
+    delete baked[key];
+  }
+}
 
 function geminiOk(): unknown {
   return __jsonResponse(200, {
@@ -67,7 +92,7 @@ const request = { image: IMAGE, mimeType: 'image/jpeg', userText: '', rq: 'test-
 describe('analyzeSketch provider chain', () => {
   beforeEach(() => {
     __reset();
-    for (const key of KEY_ENVS) delete process.env[key];
+    clearVisionEnv();
     process.env.HTTP_BACKOFF_BASE_MS = '0';
     process.env.HTTP_RETRIES = '2';
     dispatcher.fn = async () => {
@@ -76,7 +101,7 @@ describe('analyzeSketch provider chain', () => {
   });
 
   afterEach(() => {
-    for (const key of KEY_ENVS) delete process.env[key];
+    clearVisionEnv();
     delete process.env.HTTP_BACKOFF_BASE_MS;
     delete process.env.HTTP_RETRIES;
     __reset();
